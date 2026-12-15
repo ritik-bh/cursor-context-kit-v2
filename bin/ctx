@@ -1,0 +1,21 @@
+#!/bin/sh
+set -eu
+
+source=$0
+while [ -L "$source" ]; do
+  dir=$(cd "$(dirname "$source")" && pwd)
+  target=$(readlink "$source")
+  case $target in
+    /*) source=$target ;;
+    *) source=$dir/$target ;;
+  esac
+done
+
+kit_root=$(cd "$(dirname "$source")/.." && pwd)
+ctx_home=${CTX_HOME:-$HOME/.cursor/context-index}
+
+export CTX_HOME=$ctx_home
+export CTX_CWD=$(pwd)
+export PYTHONPATH=$kit_root/src${PYTHONPATH:+:$PYTHONPATH}
+
+exec "$ctx_home/.venv/bin/python" -m context_index.cli "$@"
