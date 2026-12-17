@@ -2,8 +2,8 @@ import hashlib
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-
 from context_index.paths import RULES_DIR
+from context_index import tokens
 
 REPO_BY_STEM = {
     "cursor-context-kit": "cursor-context-kit",
@@ -81,6 +81,19 @@ def split_sections(filename, text):
             section.heading = f"{section.heading} ({seen[section.heading]})"
     return sections
 
+def chunk_text(text, max_tokens=600, overlap=50):
+    pieces = tokens.tokens_of(text)
+    if len(pieces) <= max_tokens:
+        return [text]
+    windows, start = [], 0
+    while start < len(pieces):
+        windows.append(tokens.decode(pieces[start : start + max_tokens]))
+        if start + max_tokens >= len(pieces):
+            break
+        start += max_tokens - overlap
+    return windows
+    
+
 def scan(rules_dir=None):
     rules_dir = Path(rules_dir or RULES_DIR)
     files, sections, chunk_count = 0, [], 0
@@ -88,5 +101,8 @@ def scan(rules_dir=None):
     for path in sorted_rules:
         files += 1
         splitted_sections = split_sections(path.name, path.read_text(encoding="utf-8"))
+        for section in splitted_sections:
+            chunk_count += len(chunk_text(section.body))
+            sections.append(section)
 
     return files, sections, chunk_count
