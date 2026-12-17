@@ -3,6 +3,12 @@ import sys
 
 from context_index.paths import VERSION
 
+def cmd_reindex():
+    from context_index import indexer
+
+    files, sections, chunks = indexer.scan()
+    print(f"files={files} sections={len(sections)} chunks={chunks}", file=sys.stderr)
+    return 0
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="ctx")
@@ -15,6 +21,9 @@ def main(argv=None):
     if args.command is None:
         parser.print_help()
         return 0
+    if args.command == "reindex":
+        return cmd_reindex()
+    
     print(f"{args.command}: not implemented", file=sys.stderr)
     return 1
 
